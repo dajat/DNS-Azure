@@ -28,7 +28,10 @@ This tutorial extends the on-premises Active Directory and demonstrates creating
 </p>
 <p>
   
-- After logging into the Domain Controller and Client computer, we can log into the Server Manager under the Domain Controller, --> click on "Tools" and "DNS" Inside of DNS, we can create A-Name Records under Forward Lookup Zones. This zone allows you to map hostnames to IP addresses in Active Directory and reviews the current A-records that were created when Active Directory was installed. 
+- After logging into the Domain Controller and Client computer:
+- log into the Server Manager under the Domain Controller
+- click on "Tools" and "DNS" Inside of DNS
+- create A-Name Records under Forward Lookup Zones. This zone allows you to map hostnames to IP addresses in Active Directory and reviews the current A-records that were created when Active Directory was installed. 
 - Reserve lookup zone allows you to map IP addresses to hostnames. To create a new A-Record, right-click inside of "domain url under Forward Lookup Zones", and select "New" and "New Host (A or AAA). 
 - For this exercise, create "mainframe" as the parent domain and copy and paste the DC's Private IP address from the Microsoft Azure Portal. Next, ping "mainframe" in the Command line in Client 1 to review that the ping has succeeded and replies to the hostname's DNS.
 </p>
