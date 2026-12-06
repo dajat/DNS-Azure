@@ -1,60 +1,108 @@
-<p align="center">
-<img src="https://i.imgur.com/pU5A58S.png" alt="Microsoft Active Directory Logo"/>
-</p>
+# DNS Records and Name Resolution in an Active Directory Lab
 
-<h1>Understanding DNS in a Domain Controller</h1>
-This tutorial extends the on-premises Active Directory and demonstrates creating A-Records and CNAME Records in Active Directory. Also, this tutorial explores the need for Domain Name System (DNS).<br />
+![Microsoft Active Directory and Azure](https://i.imgur.com/pU5A58S.png)
 
-<h2>Environments and Technologies Used</h2>
+## Project overview
 
-- Microsoft Azure (Virtual Machines/Compute)
-- Remote Desktop
-- Active Directory Domain Services
-- Command Line
+This lab extends an Azure-hosted Active Directory environment to demonstrate **DNS host records**, **local DNS caching**, and **CNAME aliases**. It uses Windows Server DNS Manager and a domain-joined client to observe how hostnames resolve to IP addresses.
 
-<h2>Operating Systems Used </h2>
+**Skills demonstrated:** Windows Server DNS administration, Active Directory integration, hostname resolution, command-line validation, and DNS troubleshooting.
 
-- Windows Server 2022
+## Environment and prerequisites
 
-<h2>Active Directory and DNS Exercise</h2>
+| Component | Documented role |
+| --- | --- |
+| Azure Virtual Machines | Host the lab environment |
+| Windows Server 2022 | Domain controller and DNS management |
+| Domain-joined client | Tests name resolution from the client side |
+| Active Directory Domain Services | Provides the domain environment |
+| DNS Manager and Command Prompt | Create records and validate results |
 
-- A-Records in Active Directory
-- Local DNS Cache
-- CNAME Record in Active Directory
+The original tutorial follows the [Azure Active Directory deployment lab](https://github.com/dajat/configure-ad).
 
-<h2>Creating A-Records in Active Directory</h2>
-<p>
-<img src="https://imgur.com/Vq7LKbz.png" height="80%" width="80%" alt="Disk Sanitization Steps"/>
-</p>
-<p>
-  
-- After logging into the Domain Controller and Client computer:
-- log into the Server Manager under the Domain Controller
-- click on "Tools" and "DNS" Inside of DNS
-- create A-Name Records under Forward Lookup Zones. This zone allows you to map hostnames to IP addresses in Active Directory and reviews the current A-records that were created when Active Directory was installed. 
-- Reserve lookup zone allows you to map IP addresses to hostnames. To create a new A-Record, right-click inside of "domain url under Forward Lookup Zones", and select "New" and "New Host (A or AAA). 
-- For this exercise, create "mainframe" as the parent domain and copy and paste the DC's Private IP address from the Microsoft Azure Portal. Next, ping "mainframe" in the Command line in Client 1 to review that the ping has succeeded and replies to the hostname's DNS.
-</p>
-<br />
-<h2>Exploring DNS Cache</h2>
-<p>
-<img src="https://imgur.com/kMJS8WN.png" height="80%" width="80%" alt="Disk Sanitization Steps"/>
-</p>
-<p>
-  
-- Inside the DC, we can edit the A-record "mainframe" by updating the IP address to 8.8.8.8. 
-- Next, go back to Client 1 and ping "mainframe" in the command line and observe that the old IP address remains. 
-- To observe the local DNS cache we can enter "ipconfig /all" to see that the old IP address is still listed. Next, we can flush the DNS cache by entering "ipconfig /flushDNS" to remove the previous cache.
-- Lastly, we can ping "mainframe" again and observe that the new IP address was added. This exercise showcases the importance of flushing the cache and ensuring that DNS is up-to-date.
-</p>
-<br />
-<h2>Creating CNAME Records in Active Directory</h2>
-<p>
-<img src="https://imgur.com/Ke92Fd6.png" height="80%" width="80%" alt="Disk Sanitization Steps"/>
-</p>
-<p>
-  
-- Inside the Server Manager, we can create CNAME Records. This record will point the hostname to a target host (i.e. website). Thus, we can right-click under Forward Lookup --> click on "New" and "Alias CNAME".
-- Next, we can ping "search" and "nslookup in the command line on Client-1 to review that the hostname "search" points toward the "website" (ie. google.com).
-</p>
-<br />
+## DNS concepts used in the lab
+
+| Record or concept | Role |
+| --- | --- |
+| **A record** | Maps a hostname to an IPv4 address |
+| **CNAME record** | Creates an alias that resolves through another hostname |
+| **Forward lookup zone** | Resolves names to record data, including IP addresses |
+| **Reverse lookup zone** | Resolves IP addresses to names using PTR records, when configured |
+| **DNS resolver cache** | Temporarily retains DNS responses on the client |
+
+## Lab walkthrough
+
+### 1. Create a host A record
+
+![Creating an A record in Windows Server DNS](https://imgur.com/Vq7LKbz.png)
+
+The original lab opened **Server Manager → Tools → DNS**, expanded the domain's **Forward Lookup Zones**, and examined existing records.
+
+It then created a new host record named **`mainframe`** and associated it with the domain controller's private IP address from Azure.
+
+**Validation from the original walkthrough:** Client-1 used `ping mainframe` and received responses. A successful ping can support a connectivity check, but name resolution is best confirmed independently with `nslookup`.
+
+For a repeatable check:
+
+```powershell
+nslookup mainframe
+ping mainframe
+```
+
+### 2. Explore DNS caching on the client
+
+![Changing a DNS record and examining cached resolution](https://imgur.com/kMJS8WN.png)
+
+The historical exercise changed the `mainframe` A record to `8.8.8.8`, then compared how the Windows client resolved that name before and after clearing its DNS cache.
+
+The original notes mention `ipconfig /all`; **that command lists interface and DNS configuration, not the cached DNS response records**. To inspect cached DNS entries, Windows provides:
+
+```powershell
+ipconfig /displaydns
+```
+
+To clear the client resolver cache and query the name again:
+
+```powershell
+ipconfig /flushdns
+nslookup mainframe
+```
+
+**Important interpretation:** Caching and query results can differ depending on DNS server selection and cache expiration. A failed or successful ping by itself does not prove which DNS record was returned.
+
+> **Lab safety:** `8.8.8.8` was an illustrative test value in the original documentation, not the correct address for the domain controller. Restore the intended private IP after an experiment. Never modify real domain records to an unrelated address for demonstration.
+
+### 3. Create and test a CNAME alias
+
+![Creating a CNAME alias in DNS Manager](https://imgur.com/Ke92Fd6.png)
+
+The lab used DNS Manager to create a **CNAME (Alias)** record under a forward lookup zone.
+
+A CNAME points the alias name to a **target hostname**, not directly to an IP address. The original notes describe a test alias named `search` pointing toward another website/host, but do not provide the full target DNS record in the README.
+
+Validate an alias with:
+
+```powershell
+nslookup search
+```
+
+An alias can then resolve to the address associated with its target host, subject to normal DNS lookup and caching behavior.
+
+## Verification checklist
+
+| Check | Expected evidence | Documented in the original lab |
+| --- | --- | --- |
+| New A record | `mainframe` resolves to the configured IPv4 address | Created and tested from Client-1 |
+| DNS record update | Lookup reflects updated record after relevant caches expire or are cleared | Change and cache-flush exercise described |
+| CNAME alias | Alias resolves through its target hostname | Alias creation and lookup test described |
+
+The original README includes screenshots and a narrative but not exported DNS zones, complete query transcripts, or a reproducible automation script.
+
+## Troubleshooting lessons
+
+- Check which DNS server the client is querying before attributing failures to the record itself.
+- Use `nslookup` to diagnose name resolution and `ping` to assess reachability as separate checks.
+- Confirm whether an old result comes from a client cache, a DNS server cache, or an unchanged record.
+- Preserve the original A record and reverse any deliberate test changes.
+
+**Historical context:** This README documents a past Windows Server / Azure exercise. Use a dedicated authorized lab for new DNS experiments.
